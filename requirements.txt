@@ -1,0 +1,7 @@
+torch==2.6.0+cu124
+open_clip_torch
+Pillow
+numpy
+tqdm
+scikit-learn
+flask

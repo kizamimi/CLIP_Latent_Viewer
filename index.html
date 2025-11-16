@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIP Feature Visualization</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: row;
+            height: 100vh;
+            margin: 0;
+        }
+        #plot {
+            width: 70vw;
+            height: 100vh;
+        }
+        #image-preview {
+            width: 30vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        #image-preview img {
+            max-width: 90%;
+            max-height: 90%;
+        }
+        #image-preview p {
+            text-align: center;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div id="plot"></div>
+    <div id="image-preview">
+        <p>Hover over a point to see the image</p>
+        <img id="preview-img" src="" alt="Image preview">
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const plotDiv = document.getElementById('plot');
+            const previewImg = document.getElementById('preview-img');
+            const previewText = document.querySelector('#image-preview p');
+
+            fetch('/data')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        plotDiv.innerHTML = `<p>Error loading data: ${data.error}</p>`;
+                        return;
+                    }
+
+                    const trace = {
+                        x: data.map(d => d.x),
+                        y: data.map(d => d.y),
+                        customdata: data.map(d => d.path),
+                        mode: 'markers',
+                        type: 'scattergl', // Use WebGL for better performance with many points
+                        marker: { size: 5 }
+                    };
+
+                    const layout = {
+                        title: 't-SNE Visualization of CLIP Image Features',
+                        hovermode: 'closest'
+                    };
+
+                    Plotly.newPlot(plotDiv, [trace], layout);
+
+                    plotDiv.on('plotly_hover', function(eventData) {
+                        if (eventData.points.length > 0) {
+                            const point = eventData.points[0];
+                            const imagePath = point.customdata;
+                            // The image path is now relative to the server root
+                            previewImg.src = `/images/${imagePath.replace(/\\/g, '/')}`;
+                            previewText.style.display = 'none';
+                        }
+                    });
+
+                    plotDiv.on('plotly_unhover', function(eventData) {
+                        previewImg.src = '';
+                        previewText.style.display = 'block';
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching data:', error);
+                    plotDiv.innerHTML = '<p>Could not fetch data. Is the server running?</p>';
+                });
+        });
+    </script>
+</body>
+</html>
